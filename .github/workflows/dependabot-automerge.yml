@@ -46,4 +46,26 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_URL: ${{ github.event.pull_request.html_url }}
-        run: gh pr merge --auto --squash "$PR_URL"
+          DEPS: ${{ steps.meta.outputs.updated-dependencies-json }}
+        # Below 1.0, Cargo and npm's ^ take the left-most non-zero part as the
+        # major, so 0.61 -> 0.101 or 0.0.3 -> 0.0.4 is breaking while Dependabot
+        # calls it minor or patch (windows-sys, #74). Such a PR is left for a
+        # person, as is one whose versions cannot be read.
+        run: |
+          jq -r '.[] | "\(.dependencyName): \(.prevVersion) -> \(.newVersion)"' <<<"$DEPS"
+          breaking=$(jq '
+            def parts: split("-")[0] | split("+")[0] | split(".")
+                       | map(tonumber? // 0) | . + [0, 0, 0] | .[0:3];
+            [ .[] |
+              if (.prevVersion // "") == "" or (.newVersion // "") == "" then true
+              else
+                (.prevVersion | parts) as $p | (.newVersion | parts) as $n |
+                (if $p[0] > 0 then 1 elif $p[1] > 0 then 2 else 3 end) as $k |
+                $p[0:$k] != $n[0:$k]
+              end
+            ] | if length == 0 then true else any end' <<<"$DEPS")
+          if [ "$breaking" != "false" ]; then
+            echo "::notice::A pre-1.0 major bump (or unreadable versions): left for a person to merge."
+            exit 0
+          fi
+          gh pr merge --auto --squash "$PR_URL"
