@@ -53,7 +53,7 @@ fn to_hex((r, g, b): (f64, f64, f64)) -> Option<String> {
 mod portal {
     use futures_util::StreamExt;
     use tauri::{AppHandle, Emitter, Runtime};
-    use zbus::zvariant::OwnedValue;
+    use zbus::OwnedVariant;
     use zbus::{Connection, Proxy};
 
     const NAMESPACE: &str = "org.freedesktop.appearance";
@@ -69,13 +69,13 @@ mod portal {
         .await
     }
 
-    fn rgb(value: OwnedValue) -> Option<(f64, f64, f64)> {
+    fn rgb(value: OwnedVariant) -> Option<(f64, f64, f64)> {
         <(f64, f64, f64)>::try_from(value).ok()
     }
 
     pub async fn read() -> Option<String> {
         let conn = Connection::session().await.ok()?;
-        let value: OwnedValue = settings(&conn)
+        let value: OwnedVariant = settings(&conn)
             .await
             .ok()?
             .call("ReadOne", &(NAMESPACE, KEY))
@@ -90,7 +90,7 @@ mod portal {
         let mut changes = proxy.receive_signal("SettingChanged").await?;
         while let Some(message) = changes.next().await {
             let Ok((namespace, key, value)) =
-                message.body().deserialize::<(String, String, OwnedValue)>()
+                message.body().deserialize::<(String, String, OwnedVariant)>()
             else {
                 continue;
             };

@@ -34,7 +34,6 @@ yanked = "deny"
 ignore = [
   # Template:
   # { id = "RUSTSEC-YYYY-NNNN", reason = "why it does not apply / what we wait for; revisit YYYY-MM-DD" },
-  { id = "RUSTSEC-2026-0724", reason = "fixed in the zbus 5.19.1 we lock: its CHANGELOG names this advisory, and unknown header field codes and flags are now ignored. The advisory still lists only >= 6.9.0 (also locked, for notify-rust). Driveby and three Tauri plugins need zbus 5. Remove once the advisory lists 5.19.1 (cargo-deny then warns that this exception is unused); revisit 2027-01-11" },
   { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained, not vulnerable: no known flaw and no patched version. Driveby uses it for schedules, snapshot days and saved timestamps; moving to jiff or time is a change of its own; revisit 2027-02-17" },
 ]
 
@@ -70,10 +69,6 @@ deny = [
   # Driveby talks TLS through rustls only (reqwest in the updater). Anything
   # dragging OpenSSL in is a change worth a conversation.
   { crate = "openssl-sys", reason = "TLS goes through rustls; OpenSSL would be a new native attack surface" },
-  # The floor under the RUSTSEC-2026-0724 exception in [advisories], which
-  # covers every zbus version: keeps the unfixed ones out. Remove with it.
-  { crate = "zbus:<5.19.1", reason = "RUSTSEC-2026-0724: fixed in 5.19.1" },
-  { crate = "zbus:>=6.0.0, <6.9.0", reason = "RUSTSEC-2026-0724: fixed in 6.9.0" },
 ]
 
 [sources]

@@ -65,7 +65,9 @@ libc = "0.2"
 notify-rust = "4"
 # The D-Bus client notify-rust already brings in, with the same features, for
 # reading the desktop's accent colour off the settings portal (appearance.rs).
-zbus = { version = "5", default-features = false, features = ["async-io"] }
+# Move the major with notify-rust's, so it stays one crate: zbus 6 replaced
+# the async-io feature with default-rt, which made Dependabot's bump fail.
+zbus = { version = "6", default-features = false, features = ["default-rt", "proxy"] }
 
 [[bin]]
 name = "driveby"
